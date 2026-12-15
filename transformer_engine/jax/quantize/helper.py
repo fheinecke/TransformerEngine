@@ -22,7 +22,7 @@ import jax
 import jax.numpy as jnp
 from flax.core.frozen_dict import FrozenDict
 
-from transformer_engine_jax import DType, get_cublasLt_version, get_cuda_version
+from transformer_engine_jax import DType
 from transformer_engine.common.recipe import (
     Recipe,
     DelayedScaling,
@@ -79,10 +79,6 @@ def _check_delayed_scaling_fp8_support(gpu_arch) -> Tuple[bool, str]:
     """
     if gpu_arch < 89:  # pre-ada
         return False, "Device compute capability 8.9 or higher required for FP8 execution."
-    if get_cublasLt_version() < 120103:
-        return False, "CublasLt version 12.1.3.x or higher required for FP8 execution on Ada."
-    if get_cuda_version() < 12010:
-        return False, "Cuda version 12.1 or higher required for FP8 execution on Ada."
     return True, ""
 
 
@@ -97,10 +93,6 @@ def _check_block_scaling_fp8_support(gpu_arch) -> Tuple[bool, str]:
     """
     if gpu_arch < 99:  # pre-blackwell
         return False, "Device compute capability 9.9 or higher required for MXFP8 execution."
-    if get_cublasLt_version() < 120800:
-        return False, "CublasLt version 12.8.0 or higher required for MXFP8 execution."
-    if get_cuda_version() < 12080:
-        return False, "Cuda version 12.8 or higher required for MXFP8 execution."
     return True, ""
 
 
@@ -108,10 +100,6 @@ def _check_fp4_support(gpu_arch) -> Tuple[bool, str]:
     """Check if FP4 is supported for the given GPU architecture."""
     if gpu_arch < 100:  # pre-blackwell
         return False, "Device compute capability 10.0 or higher required for NVFP4 execution."
-    if get_cublasLt_version() < 120800:
-        return False, "CublasLt version 12.8.0 or higher required for NVFP4 execution."
-    if get_cuda_version() < 12080:
-        return False, "Cuda version 12.8 or higher required for NVFP4 execution."
     return True, ""
 
 

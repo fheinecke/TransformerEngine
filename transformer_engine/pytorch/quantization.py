@@ -154,15 +154,9 @@ class DelayedScalingRequest(QuantizerRequest):
 
 def _compute_fp8_support() -> Tuple[bool, str]:
     """Return if fp8 support is available"""
-    if get_device_compute_capability() >= (9, 0):  # hopper and above
+    if get_device_compute_capability() >= (8, 9):  # ada and above
         return True, ""
-    if get_device_compute_capability() < (8, 9):  # pre-ada
-        return False, "Device compute capability 8.9 or higher required for FP8 execution."
-    if tex.get_cublasLt_version() < 120103:
-        return False, "CublasLt version 12.1.3.x or higher required for FP8 execution on Ada."
-    if float(torch.version.cuda) < 12.1:
-        return False, "Cuda version 12.1 or higher required for FP8 execution on Ada."
-    return True, ""
+    return False, "Device compute capability 8.9 or higher required for FP8 execution."
 
 
 def _compute_mxfp8_support() -> Tuple[bool, str]:
@@ -176,11 +170,9 @@ def _compute_mxfp8_support() -> Tuple[bool, str]:
 
 def _compute_mxfp4_support() -> Tuple[bool, str]:
     """Return if MXFP4 support is available."""
-    if get_device_compute_capability() < (10, 0):
-        return False, "Device compute capability 10.0 or higher required for MXFP4 execution."
-    if float(torch.version.cuda) < 12.8:
-        return False, "CUDA 12.8 or newer required for MXFP4 execution."
-    return True, ""
+    if get_device_compute_capability() >= (10, 0):  # blackwell and above
+        return True, ""
+    return False, "Device compute capability 10.0 or higher required for MXFP4 execution."
 
 
 def _compute_nvfp4_support() -> Tuple[bool, str]:
@@ -192,12 +184,9 @@ def _compute_nvfp4_support() -> Tuple[bool, str]:
 
 def _compute_fp8_block_scaling_support() -> Tuple[bool, str]:
     """Return if fp8 block scaling support is available"""
-    if get_device_compute_capability() >= (9, 0) and float(torch.version.cuda) >= 12.9:
+    if get_device_compute_capability() >= (9, 0):
         return True, ""
-    return (
-        False,
-        "FP8 block scaled GEMM requires compute capability 9.0 or higher and CUDA >= 12.9.",
-    )
+    return False, "FP8 block scaled GEMM requires compute capability 9.0 or higher."
 
 
 @torch.compiler.assume_constant_result
@@ -418,8 +407,7 @@ def is_mxfp4_available(return_reason: bool = False) -> Union[bool, Tuple[bool, s
     """
     Determine if MXFP4 support is available.
 
-    Requires device compute capability 10.0 or higher and CUDA 12.8 or newer,
-    as reported by ``torch.version.cuda``. Operations that also use MXFP8
+    Requires device compute capability 10.0 or higher. Operations that also use MXFP8
     must check MXFP8 support separately.
 
     Parameters

@@ -104,7 +104,7 @@ do
     # SM107, so replace the image-matched stack only for this final
     # iteration; later iterations would otherwise need that stack restored.
     pip3 uninstall -y nvidia-cutlass-dsl nvidia-cutlass-dsl-libs-base \
-      nvidia-cutlass-dsl-libs-cu12 nvidia-cutlass-dsl-libs-cu13 \
+      nvidia-cutlass-dsl-libs-cu13 \
       || error_exit "Failed to isolate CUTLASS DSL for Flash Attention $fa_version"
     pip3 install flash-attn-4==${fa_version} nvidia-cutlass-dsl[cu13]==4.8.0 \
       --no-build-isolation || error_exit "Failed to install Flash Attention $fa_version"

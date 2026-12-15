@@ -22,7 +22,6 @@ from transformer_engine.pytorch import (
     is_bf16_available,
 )
 from transformer_engine.pytorch.cpp_extensions import strided_batched_gemm
-import transformer_engine_torch as tex
 
 from utils import dtype_tols
 
@@ -37,7 +36,7 @@ fp8_block_scaling_available, reason_for_no_fp8_block_scaling = te.is_fp8_block_s
 _quantization_list: list[Optional[str]] = [None]
 if fp8_available:
     _quantization_list.extend(("fp8_delayed_scaling", "fp8_current_scaling"))
-if mxfp8_available and tex.get_cublasLt_version() >= 120800:
+if mxfp8_available:
     _quantization_list.append("mxfp8")
 if nvfp4_available:
     _quantization_list.append("nvfp4")

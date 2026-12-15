@@ -53,7 +53,7 @@ def test_requirements() -> List[str]:
 
         NVTE_USE_PYTORCH_TRITON=1:
             Returns 'pytorch-triton' - for mixed JAX+PyTorch environments.
-            Install with: pip install pytorch-triton --index-url https://download.pytorch.org/whl/cu121
+            Install with: pip install pytorch-triton --index-url https://download.pytorch.org/whl/cu130
 
             Note: Do NOT install pytorch-triton from PyPI directly - that's a placeholder.
     """

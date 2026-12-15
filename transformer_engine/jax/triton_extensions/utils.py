@@ -19,7 +19,7 @@ Triton Package Compatibility:
        IMPORTANT: The 'pytorch-triton' package on PyPI (version 0.0.1) is a
        placeholder that will NOT work. The real pytorch-triton is only available
        from PyTorch's package index and is auto-installed with PyTorch:
-           pip install torch --index-url https://download.pytorch.org/whl/cu121
+           pip install torch --index-url https://download.pytorch.org/whl/cu130
 
        pytorch-triton has been tested to work with JAX Triton kernels.
 
@@ -129,7 +129,7 @@ def _check_triton_compatibility():
             "    pip install triton\n\n"
             "Option 2 - Use real pytorch-triton (for mixed JAX+PyTorch environments):\n"
             "    pip uninstall pytorch-triton triton\n"
-            "    pip install torch --index-url https://download.pytorch.org/whl/cu121\n"
+            "    pip install torch --index-url https://download.pytorch.org/whl/cu130\n"
             "    # pytorch-triton is automatically installed as a torch dependency\n\n"
             "Note: Do NOT run 'pip install pytorch-triton' directly - this installs\n"
             "the broken placeholder. The real pytorch-triton only comes from PyTorch's index."
@@ -141,7 +141,7 @@ def _check_triton_compatibility():
             "Option 1 - Install standard Triton (recommended for JAX-only):\n"
             "    pip install triton\n\n"
             "Option 2 - Install PyTorch with pytorch-triton (for mixed environments):\n"
-            "    pip install torch --index-url https://download.pytorch.org/whl/cu121\n\n"
+            "    pip install torch --index-url https://download.pytorch.org/whl/cu130\n\n"
             "If you don't need Triton, use transformer_engine.jax.cpp_extensions instead."
         )
 

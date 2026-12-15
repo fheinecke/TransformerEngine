@@ -18,7 +18,7 @@ There are two compatible Triton packages:
        pip install triton
 
 2. 'pytorch-triton' from PyTorch's index (for mixed JAX+PyTorch environments):
-       pip install torch --index-url https://download.pytorch.org/whl/cu121
+       pip install torch --index-url https://download.pytorch.org/whl/cu130
        # pytorch-triton is automatically installed as a dependency
 
    Both packages work with JAX Triton kernels. The pytorch-triton package
