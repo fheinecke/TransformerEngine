@@ -8,7 +8,6 @@
 #define TRANSFORMER_ENGINE_COMMON_COMMON_H_
 
 #include <cudaTypedefs.h>
-#define FP4_TYPE_SUPPORTED (CUDA_VERSION >= 12080)
 
 #ifndef NVTE_BUILD_NUM_PHILOX_ROUNDS
 #define NVTE_BUILD_NUM_PHILOX_ROUNDS 10
@@ -19,10 +18,8 @@ static_assert(NVTE_BUILD_NUM_PHILOX_ROUNDS > 0,
 #include <cuda.h>
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
-#include <cuda_fp8.h>
-#if FP4_TYPE_SUPPORTED
 #include <cuda_fp4.h>
-#endif
+#include <cuda_fp8.h>
 
 #include <cuda_runtime_api.h>
 #include <transformer_engine/transformer_engine.h>
@@ -692,9 +689,7 @@ using fp16 = half;
 using bf16 = nv_bfloat16;
 using fp8e4m3 = __nv_fp8_e4m3;
 using fp8e5m2 = __nv_fp8_e5m2;
-#if CUDA_VERSION >= 12080
 using fp8e8m0 = __nv_fp8_e8m0;
-#endif
 #if CUDA_VERSION >= 13040
 using fp8ue5m3 = __nv_fp8_ue5m3;
 #endif
@@ -721,15 +716,11 @@ TRANSFORMER_ENGINE_TYPE_NAME(half)
 TRANSFORMER_ENGINE_TYPE_NAME(nv_bfloat16)
 TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp8_e4m3)
 TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp8_e5m2)
-#if CUDA_VERSION >= 12080
 TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp8_e8m0)
-#endif
 #if CUDA_VERSION >= 13040
 TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp8_ue5m3)
 #endif
-#if FP4_TYPE_SUPPORTED
 TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp4_e2m1)
-#endif
 #undef TRANSFORMER_ENGINE_TYPE_NAME
 
 }  // namespace detail
@@ -737,12 +728,10 @@ TRANSFORMER_ENGINE_TYPE_NAME(__nv_fp4_e2m1)
 template <typename T>
 struct BitsNumber;
 
-#if FP4_TYPE_SUPPORTED
 template <>
 struct BitsNumber<fp4e2m1> {
   static constexpr size_t num_bits = 4;
 };
-#endif
 
 template <typename T>
 struct BitsNumber {
@@ -751,29 +740,13 @@ struct BitsNumber {
 
 template <typename T>
 struct TypeInfo {
-#if FP4_TYPE_SUPPORTED
-  using types = std::tuple<byte, int16, int32, int64, fp32, fp16, bf16, fp8e4m3, fp8e5m2, fp4e2m1
-#if CUDA_VERSION >= 12080
-                           ,
+  using types = std::tuple<byte, int16, int32, int64, fp32, fp16, bf16, fp8e4m3, fp8e5m2, fp4e2m1,
                            fp8e8m0
-#endif
 #if CUDA_VERSION >= 13040
                            ,
                            fp8ue5m3
 #endif
                            >;
-#else
-  using types = std::tuple<byte, int16, int32, int64, fp32, fp16, bf16, fp8e4m3, fp8e5m2
-#if CUDA_VERSION >= 12080
-                           ,
-                           fp8e8m0
-#endif
-#if CUDA_VERSION >= 13040
-                           ,
-                           fp8ue5m3
-#endif
-                           >;
-#endif
 
   template <typename U, DType current>
   struct Helper {
@@ -803,15 +776,11 @@ struct TypeInfo {
   constexpr static const char *name = detail::type_name<T>();
 };
 
-#if FP4_TYPE_SUPPORTED
 #define SWITCH_FP4_TYPE_HANDLE(type, ...) \
   case DType::kFloat4E2M1: {              \
     using type = fp4e2m1;                 \
     { __VA_ARGS__ }                       \
   } break;
-#else
-#define SWITCH_FP4_TYPE_HANDLE(type, ...)  // do nothing
-#endif
 #if CUDA_VERSION >= 13040
 #define SWITCH_FP8UE5M3_TYPE_HANDLE(type, ...) \
   case DType::kFloat8UE5M3: {                  \
@@ -1162,10 +1131,8 @@ struct is_fp8<fp8e5m2> : std::true_type {};
 template <typename T>
 struct is_fp4 : std::false_type {};
 
-#if FP4_TYPE_SUPPORTED
 template <>
 struct is_fp4<fp4e2m1> : std::true_type {};
-#endif
 
 // Number of values represented by one MXFP8 E8M0 scaling factor.
 constexpr size_t MXFP8_SCALE_DIM = 32;

@@ -16,18 +16,10 @@
 #include <cuda_runtime.h>
 
 #include "common/common.h"
-#else
-// NVRTC build: common.h drags in host-only headers (cuDNN etc.) and cannot be
-// compiled by NVRTC.
-#ifndef FP4_TYPE_SUPPORTED
-#define FP4_TYPE_SUPPORTED (CUDA_VERSION >= 12080)
-#endif
 #endif  // __CUDACC_RTC__
 
 #include <cuda_bf16.h>
-#if FP4_TYPE_SUPPORTED
 #include <cuda_fp4.h>
-#endif  // FP4_TYPE_SUPPORTED
 
 #if !defined(__CUDACC_RTC__)
 #include "common/utils.cuh"
@@ -531,7 +523,6 @@ static_assert(sizeof(fp16x2) == 4);
 static_assert(sizeof(fp8e4m3x2) == 2);
 static_assert(sizeof(fp8e5m2x2) == 2);
 
-#if FP4_TYPE_SUPPORTED
 using fp4e2m1 = __nv_fp4_e2m1;
 using fp4e2m1x2 = __nv_fp4x2_e2m1;
 using fp4e2m1x4 = __nv_fp4x4_e2m1;
@@ -588,8 +579,6 @@ __device__ __forceinline__ uint16_t stochastic_round_fp4_e2m1x4(const float x0, 
       stochastic_round_fp4_e2m1(x2, rbits >> 16), stochastic_round_fp4_e2m1(x3, rbits >> 24)));
   return *reinterpret_cast<const uint16_t *>(&packed);
 }
-
-#endif  // FP4_TYPE_SUPPORTED
 
 // SIMD like "Fused" cast + multiplication (x2)
 __device__ __forceinline__ void mul_cvt_2x(fp8e4m3x2 &out, const floatx2 &in,
@@ -1739,23 +1728,19 @@ __device__ __forceinline__ __uint128_t ld_shared_b128(const bf16 *__restrict__ s
   return (static_cast<__uint128_t>(elts47) << 64) | static_cast<__uint128_t>(elts03);
 }
 
-#if FP4_TYPE_SUPPORTED
 // Vectorized store of x8 FP4 elements into shared memory state space
 __device__ __forceinline__ void st_shared_b32(fp4e2m1x2 *__restrict__ dst_smem,
                                               uint32_t fp4_pack_x8) {
   const uint32_t dst_smem_ptr = __cvta_generic_to_shared(dst_smem);
   asm volatile("st.shared.b32 [%0], %1;" : : "r"(dst_smem_ptr), "r"(fp4_pack_x8));
 }
-#endif
 
 // Vectorized store of x16 FP4 elements into shared memory state space
-#if FP4_TYPE_SUPPORTED
 __device__ __forceinline__ void st_shared_b64(fp4e2m1x2 *__restrict__ dst_smem,
                                               uint64_t fp4_pack_x16) {
   const uint32_t dst_smem_ptr = __cvta_generic_to_shared(dst_smem);
   asm volatile("st.shared.b64 [%0], %1;" : : "r"(dst_smem_ptr), "l"(fp4_pack_x16));
 }
-#endif
 //
 // L2 cache-eviction policies for global memory accesses.
 //

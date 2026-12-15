@@ -35,8 +35,6 @@ __device__ __forceinline__ size_t scale_idx(size_t i, size_t j, size_t stride, s
   return swizzled ? mxfp8::swizzle::gemm_swizzled_scale_idx(i, j, num_tiles_X) : i * stride + j;
 }
 
-#if FP4_TYPE_SUPPORTED
-
 // One thread quantizes the 32 consecutive elements of one row.
 template <typename IType, bool WITH_GEMM_SWIZZLED_SCALES>
 __global__ void __launch_bounds__(kThreadsPerBlock)
@@ -132,12 +130,9 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
   }
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace quantize_kernel
 
 inline void quantize(const Tensor &input, const Tensor *noop, Tensor *output, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace quantize_kernel;
   CheckInputTensor(input, "cast_input");
   CheckOutputTensor(*output, "cast_output", false);
@@ -192,9 +187,6 @@ inline void quantize(const Tensor &input, const Tensor *noop, Tensor *output, cu
             NVTE_CHECK_CUDA(cudaGetLastError());
           });  // NOLINT(*)
   );           // NOLINT(*)
-#else
-  NVTE_ERROR("MXFP4 quantization requires CUDA 12.8 or newer.");
-#endif
 }
 
 }  // namespace mxfp4

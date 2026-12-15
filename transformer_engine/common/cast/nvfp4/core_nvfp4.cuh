@@ -35,9 +35,7 @@
 #include "utils.cuh"
 #endif  // __CUDACC_RTC__
 
-#if FP4_TYPE_SUPPORTED
 #include <cuda_fp4.h>
-#endif  // FP4_TYPE_SUPPORTED
 
 #if defined(__CUDACC_RTC__)
 namespace transformer_engine {
@@ -66,7 +64,6 @@ namespace nvfp4 {
 
 namespace core {
 
-#if FP4_TYPE_SUPPORTED
 using namespace ptx;
 
 template <typename ScaleType>
@@ -128,8 +125,6 @@ __device__ __forceinline__ uint32_t get_rbits(
   return rbits;
 }
 #endif  // !__CUDACC_RTC__
-
-#endif  // FP4_TYPE_SUPPORTED
 
 }  // namespace core
 }  // namespace nvfp4

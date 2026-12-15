@@ -13,6 +13,7 @@
 
 #include <cuda.h>
 #include <cudaTypedefs.h>
+#include <cuda_fp4.h>
 #include <cuda_runtime.h>
 #include <transformer_engine/transformer_engine.h>
 
@@ -25,15 +26,10 @@
 #include "../mxfp8/swizzle.cuh"
 #include "core_nvfp4.cuh"
 
-#if FP4_TYPE_SUPPORTED
-#include <cuda_fp4.h>
-#endif  // FP4_TYPE_SUPPORTED
-
 namespace transformer_engine {
 namespace dispatch {
 namespace nvfp4 {
 namespace dequantize_kernel {
-#if FP4_TYPE_SUPPORTED
 template <typename OType, typename ScaleType, bool WITH_GEMM_SWIZZLED_SCALES, bool ROW_SCALED_NVFP4,
           int SCALE_TYPE_MAX>
 __global__ void __launch_bounds__(512)
@@ -86,10 +82,8 @@ __global__ void __launch_bounds__(512)
     output_vec[my_output_index + i] = out;
   }
 }
-#endif  // FP4_TYPE_SUPPORTED
 }  // namespace dequantize_kernel
 
-#if FP4_TYPE_SUPPORTED
 template <typename ScaleType, int SCALE_TYPE_MAX>
 inline void launch_dequantize(const Tensor &input, Tensor *output,
                               const bool with_gemm_swizzled_scales, const bool row_scaled_nvfp4,
@@ -110,10 +104,8 @@ inline void launch_dequantize(const Tensor &input, Tensor *output,
                   reinterpret_cast<const float *>(input.amax.dptr), N, Mread,
                   input.scale_inv.shape.back(), num_scale_tiles_X););););
 }
-#endif  // FP4_TYPE_SUPPORTED
 
 inline void dequantize(const Tensor &input, Tensor *output, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace dequantize_kernel;
   CheckInputTensor(input, "input");
   CheckOutputTensor(*output, "output");
@@ -157,9 +149,6 @@ inline void dequantize(const Tensor &input, Tensor *output, cudaStream_t stream)
     })
   }
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("CUDA 12.8 or higher is needed for FP4 calculation!");
-#endif  // FP4_TYPE_SUPPORTED
 }
 }  // namespace nvfp4
 }  // namespace dispatch

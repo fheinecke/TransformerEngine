@@ -16,9 +16,7 @@
 #include <utility>
 #include <vector>
 
-#if FP4_TYPE_SUPPORTED
 #include <cuda_fp4.h>
-#endif
 
 #include <transformer_engine/cast.h>
 #include <transformer_engine/swizzle.h>
@@ -28,8 +26,6 @@
 
 using namespace transformer_engine;
 using namespace test;
-
-#if FP4_TYPE_SUPPORTED
 
 namespace {
 
@@ -251,5 +247,3 @@ TEST(CastMXFP4Test, RejectsMismatchedOutputShape) {
                 NVTE_MXFP4_1D_SCALING);
   EXPECT_THROW(nvte_quantize(input.data(), output.data(), nullptr, 0), std::runtime_error);
 }
-
-#endif  // FP4_TYPE_SUPPORTED

@@ -55,9 +55,8 @@ void compile_quantize_4over6_rtc(const std::string &kernel_label, const std::str
 
   // --device-int128: ptx.cuh uses __uint128_t; -default-device: treat the
   // unannotated constexpr/inline helpers in ptx.cuh as __device__ under JIT.
-  // -DCUDA_VERSION: NVRTC does not predefine CUDA_VERSION, but the 4over6 kernel
-  // needs the FP4 types gated behind FP4_TYPE_SUPPORTED (== CUDA_VERSION >= 12080)
-  // and <cuda_fp4.h>; forward the build's CUDA version so those are enabled.
+  // -DCUDA_VERSION: NVRTC does not predefine CUDA_VERSION, so forward the
+  // build's CUDA version for CUDA 13.x feature checks in shared headers.
   const std::vector<std::string> options = {"--device-int128", "-default-device",
                                             "-DCUDA_VERSION=" + std::to_string(CUDA_VERSION)};
   constexpr rtc::ArchRequirement arch_requirement{100, rtc::ArchSpecificity::ArchitectureSpecific};

@@ -40,8 +40,6 @@ namespace transformer_engine {
 namespace dispatch {
 namespace nvfp4 {
 
-#if FP4_TYPE_SUPPORTED
-
 namespace quantize_4over6_kernel {
 
 using nvfp4_scale_t = fp8e4m3;
@@ -719,8 +717,6 @@ __global__ void __launch_bounds__(kThreads)
 }
 
 }  // namespace quantize_4over6_kernel
-
-#endif  // FP4_TYPE_SUPPORTED
 
 }  // namespace nvfp4
 }  // namespace dispatch

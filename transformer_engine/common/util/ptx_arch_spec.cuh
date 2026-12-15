@@ -119,8 +119,6 @@ __device__ __forceinline__ void reduce_sync_max_abs_f32(float &out, float const 
   }
 }
 
-#if FP4_TYPE_SUPPORTED
-
 __device__ __forceinline__ fp4e2m1x4 mul_cvt_bf16_to_fp4_4x_with_stochastic_rounding(
     const uint64_t in_4x, const float2 scale, const uint32_t rbits) {
   uint16_t out_4x = 0;
@@ -509,8 +507,6 @@ __device__ __forceinline__ uint32_t mul_cvt_bf16_to_fp4_8x_stochastic_rounding(
   }
   return out_8x;
 }
-
-#endif  // FP4_TYPE_SUPPORTED
 
 }  // namespace ptx
 }  // namespace transformer_engine

@@ -1632,7 +1632,7 @@ INSTANTIATE_TEST_SUITE_P(
         return name;
     });
 
-#if CUDA_VERSION >= 13040 && FP4_TYPE_SUPPORTED
+#if CUDA_VERSION >= 13040
 INSTANTIATE_TEST_SUITE_P(
     OperatorTestUE5M3,
     FusedCastTransposeNVFP4TestSuite,

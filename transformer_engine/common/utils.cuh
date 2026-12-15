@@ -9,11 +9,8 @@
 
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
-#include <cuda_fp8.h>
-
-#if CUDA_VERSION >= 12080
 #include <cuda_fp4.h>
-#endif
+#include <cuda_fp8.h>
 
 #if !defined(__CUDACC_RTC__)
 #include <cassert>

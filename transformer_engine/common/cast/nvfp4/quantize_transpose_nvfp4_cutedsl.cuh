@@ -20,7 +20,6 @@
 
 namespace transformer_engine {
 namespace cutedsl_backend {
-#if FP4_TYPE_SUPPORTED
 
 // DLTensorWrapper and TVMFFICentral live in transformer_engine::tvm_ffi_bridge.
 using namespace tvm_ffi_bridge;
@@ -122,13 +121,11 @@ inline bool nvfp4_quantize_transpose_cutedsl(const NVFP4QuantConfig &config, con
                           &mRngState, static_cast<void *>(stream));
   return true;
 }
-#endif  // FP4_TYPE_SUPPORTED
 
 // CuTeDSL counterpart of nvfp4::quantize_transpose. Returns false to fall back to the CUDA kernel.
 template <bool use_2d_quantization>
 bool nvfp4_quantize_transpose_cutedsl(const Tensor &input, const Tensor *noop, Tensor *output,
                                       const QuantizationConfig *quant_config, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   if (!TVMFFICentral::getInstance().get_cutedsl_backend_enabled()) {
     return false;
   }
@@ -214,9 +211,6 @@ bool nvfp4_quantize_transpose_cutedsl(const Tensor &input, const Tensor *noop, T
 
     return nvfp4_quantize_transpose_cutedsl(config, input, noop, output, quant_config, stream);
   }
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 }  // namespace cutedsl_backend

@@ -40,8 +40,6 @@ namespace group_row_scaled_amax_kernel {
 
 using namespace ptx;
 
-#if FP4_TYPE_SUPPORTED
-
 constexpr int kMaxAmaxTensorsPerKernel = 64;
 
 // Per-expert amax output pointers plus the prefix sum of per-expert row counts.
@@ -360,14 +358,11 @@ __global__ void __launch_bounds__(FA_THREADS_NUM)
 #endif  // __CUDA_ARCH__ >= 1000
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace group_row_scaled_amax_kernel
 
 inline void group_row_amax(const Tensor &input, const Tensor *noop,
                            std::vector<Tensor *> &output_list, const size_t *split_sections,
                            size_t num_tensors, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace group_row_scaled_amax_kernel;
 
   const auto [rows, cols] = input.flat_2d_dims();
@@ -441,9 +436,6 @@ inline void group_row_amax(const Tensor &input, const Tensor *noop,
         kernel<<<grid, block, dshmem_size, stream>>>(tensor_map_input, args, noop_ptr, rows, cols);
       }));
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 // Graph-safe calculation of amaxes for row-scaled NVFP4: routing comes from device
@@ -453,7 +445,6 @@ inline void group_row_amax_graph_safe(const GroupedTensor *input, const Tensor *
                                       GroupedTensor *output, cudaStream_t stream,
                                       const bool apply_col_rht = false,
                                       const uint16_t rht_sign_mask_t = 0) {
-#if FP4_TYPE_SUPPORTED
   using namespace group_row_scaled_amax_kernel;
 
   NVTE_CHECK(input->dtype() == DType::kBFloat16, "Grouped fused amax requires BF16 input.");
@@ -522,17 +513,12 @@ inline void group_row_amax_graph_safe(const GroupedTensor *input, const Tensor *
                                                          noop_ptr, cols, rht_sign_mask_t);
           })));
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 namespace group_quantize_transpose_kernel {
 
 using namespace core;
 using namespace ptx;
-
-#if FP4_TYPE_SUPPORTED
 
 constexpr int kMaxTensorsPerKernel = 64;  // Args must be <4 KB, expand 64 if needed
 struct MultiAmaxCastTransposeFusionArgs {
@@ -1244,7 +1230,6 @@ __global__ void __launch_bounds__(THREADS_NUM)
 #endif  // (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
 }
 
-#endif  // FP4_TYPE_SUPPORTED
 }  // namespace group_quantize_transpose_kernel
 
 template <bool use_2d_quantization>
@@ -1252,7 +1237,6 @@ void group_quantize_transpose(const Tensor &input, const Tensor *noop,
                               std::vector<Tensor *> &output_list, const size_t *split_sections,
                               size_t num_tensors, const QuantizationConfig *quant_config,
                               cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace group_quantize_transpose_kernel;
   using namespace ptx;
   bool use_stochastic_rounding = quant_config ? quant_config->stochastic_rounding : false;
@@ -1410,9 +1394,6 @@ void group_quantize_transpose(const Tensor &input, const Tensor *noop,
                 rng_state, kernel_args);)
         NVTE_CHECK_CUDA(cudaGetLastError());
       }););
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 // Single-launch grouped (MoE) row-scaled NVFP4 cast. Reuses the single-tensor
@@ -1423,8 +1404,6 @@ namespace group_row_scaled_cast_kernel {
 
 using namespace quantize_transpose_tuned_kernel;
 using namespace ptx;
-
-#if FP4_TYPE_SUPPORTED
 
 template <typename ScaleType, bool USE_STOCHASTIC_ROUNDING, bool USE_FAST_MATH, bool RETURN_ROWWISE,
           bool RETURN_TRANSPOSE, bool WITH_GEMM_SWIZZLED_SCALES, bool APPLY_COLWISE_RHT>
@@ -1717,8 +1696,6 @@ __global__ void __launch_bounds__(THREADS_NUM) group_row_scaled_cast_nvfp4_graph
 #endif  // __CUDA_ARCH__ >= 1000
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace group_row_scaled_cast_kernel
 
 template <typename ScaleType>
@@ -1727,7 +1704,6 @@ inline void group_row_scaled_cast_graph_safe(const GroupedTensor *input, const T
                                              const QuantizationConfig *quant_config,
                                              cudaStream_t stream,
                                              const Tensor *rht_matrix = nullptr) {
-#if FP4_TYPE_SUPPORTED
   using namespace group_row_scaled_cast_kernel;
   using namespace quantize_transpose_tuned_kernel;
 
@@ -1871,9 +1847,6 @@ inline void group_row_scaled_cast_graph_safe(const GroupedTensor *input, const T
                             noop_ptr, cols, scale_stride_row, rng_state, rht_matrix_ptr);
                       }))))));
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 }  // namespace nvfp4

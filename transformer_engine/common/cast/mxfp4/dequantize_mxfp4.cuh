@@ -28,8 +28,6 @@ namespace dequantize_kernel {
 constexpr size_t kBlockSize = 32;
 constexpr size_t kThreadsPerBlock = 256;
 
-#if FP4_TYPE_SUPPORTED
-
 // One thread dequantizes one byte (two adjacent elements of a row).
 template <typename OType, bool ROWWISE_SCALING, bool WITH_GEMM_SWIZZLED_SCALES>
 __global__ void __launch_bounds__(kThreadsPerBlock)
@@ -73,12 +71,9 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
   output[row * cols + col + 1] = static_cast<OType>(vals.y * scale1);
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace dequantize_kernel
 
 inline void dequantize(const Tensor &input, Tensor *output, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace dequantize_kernel;
   const bool use_rowwise = input.has_data();
   NVTE_CHECK(use_rowwise || input.has_columnwise_data(), "Input MXFP4 tensor has no data.");
@@ -112,9 +107,6 @@ inline void dequantize(const Tensor &input, Tensor *output, cudaStream_t stream)
       );                             // NOLINT(*)
   );                                 // NOLINT(*)
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("MXFP4 dequantization requires CUDA 12.8 or newer.");
-#endif
 }
 
 }  // namespace mxfp4

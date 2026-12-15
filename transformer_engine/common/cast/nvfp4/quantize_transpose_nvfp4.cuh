@@ -55,8 +55,6 @@ namespace row_scaled_amax_kernel {
 
 using namespace ptx;
 
-#if FP4_TYPE_SUPPORTED
-
 constexpr int ROWWISE_AMAX_BLOCK_SIZE = 256;
 constexpr int ROWWISE_AMAX_SF_VEC_SIZE = 16;
 
@@ -173,13 +171,10 @@ void launch_compute_columnwise_amax(const int num_rows, const int num_cols, cons
   NVTE_CHECK_CUDA(cudaGetLastError());
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace row_scaled_amax_kernel
 
 inline void compute_rowwise_amax(const Tensor &input, const Tensor *noop, Tensor *output,
                                  cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace row_scaled_amax_kernel;
 
   const auto [rows, cols] = input.flat_2d_dims();
@@ -210,14 +205,10 @@ inline void compute_rowwise_amax(const Tensor &input, const Tensor *noop, Tensor
         "Unsupported input dtype for row-scaled NVFP4 quantization. "
         "Expected BFloat16, Float16, or Float32.");
   }
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 inline void compute_columnwise_amax(const Tensor &input, const Tensor *noop, Tensor *output,
                                     cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace row_scaled_amax_kernel;
 
   const auto [rows, cols] = input.flat_2d_dims();
@@ -244,16 +235,11 @@ inline void compute_columnwise_amax(const Tensor &input, const Tensor *noop, Ten
         "Unsupported input dtype for row-scaled NVFP4 quantization. "
         "Expected BFloat16, Float16, or Float32.");
   }
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 namespace row_scaled_amax_kernel {
 
 using namespace ptx;
-
-#if FP4_TYPE_SUPPORTED
 
 constexpr int FA_CHUNK_DIM_Y = 128;
 constexpr int FA_CHUNK_DIM_X = 128;
@@ -434,25 +420,18 @@ __global__ void __launch_bounds__(FA_THREADS_NUM)
 #endif  // __CUDA_ARCH__ >= 1000
 }
 
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace row_scaled_amax_kernel
 
 inline bool fused_amax_supported(const Tensor &input, const Tensor *output) {
-#if FP4_TYPE_SUPPORTED
   using namespace row_scaled_amax_kernel;
   const auto [rows, cols] = input.flat_2d_dims();
   return input.dtype() == DType::kBFloat16 && (rows % FA_CHUNK_DIM_Y == 0) &&
          (cols % FA_CHUNK_DIM_X == 0) && output->columnwise_amax.dptr != nullptr &&
          output->amax.dptr != nullptr;
-#else
-  return false;
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 inline void compute_fused_amax(const Tensor &input, const Tensor *noop, Tensor *output,
                                cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace row_scaled_amax_kernel;
 
   const auto [rows, cols] = input.flat_2d_dims();
@@ -493,9 +472,6 @@ inline void compute_fused_amax(const Tensor &input, const Tensor *noop, Tensor *
   kernel<<<grid, block, dshmem_size, stream>>>(tensor_map_input, row_amax_ptr, col_amax_ptr,
                                                noop_ptr, rows, cols);
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 namespace row_scaled {
@@ -520,8 +496,6 @@ namespace quantize_transpose_kernel {
 
 using namespace core;
 using namespace ptx;
-
-#if FP4_TYPE_SUPPORTED
 
 constexpr size_t SCALE_DIM = 16;  // NVFP4 block (x16 elts)
 
@@ -1829,14 +1803,12 @@ __global__ void __launch_bounds__(THREADS_NUM)
   destroy_barriers<STAGES>(mbar, is_master_thread);
 #endif  // #if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
 }
-#endif  // FP4_TYPE_SUPPORTED
 }  // namespace quantize_transpose_kernel
 
 template <typename ScaleType, bool use_2d_quantization, bool apply_columnwise_rht>
 void quantize_transpose_impl(const Tensor &input, const Tensor *noop, Tensor *output,
                              const QuantizationConfig *quant_config, cudaStream_t stream,
                              const Tensor *rht_matrix) {
-#if FP4_TYPE_SUPPORTED
   using namespace quantize_transpose_kernel;
   using namespace ptx;
 
@@ -2038,16 +2010,12 @@ void quantize_transpose_impl(const Tensor &input, const Tensor *noop, Tensor *ou
           });
         });
       }););
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 template <bool use_2d_quantization, bool apply_columnwise_rht = false>
 void quantize_transpose(const Tensor &input, const Tensor *noop, Tensor *output,
                         const QuantizationConfig *quant_config, cudaStream_t stream,
                         const Tensor *rht_matrix = nullptr) {
-#if FP4_TYPE_SUPPORTED
   const bool return_rowwise = output->has_data();
   const bool return_transpose = output->has_columnwise_data();
   NVTE_CHECK(return_rowwise || return_transpose,
@@ -2065,9 +2033,6 @@ void quantize_transpose(const Tensor &input, const Tensor *noop, Tensor *output,
       scale_dtype, ScaleType,
       quantize_transpose_impl<ScaleType, use_2d_quantization, apply_columnwise_rht>(
           input, noop, output, quant_config, stream, rht_matrix);)
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 }  // namespace nvfp4

@@ -12,13 +12,10 @@
 #include <vector>
 
 #include <cuda_bf16.h>
+#include <cuda_fp4.h>
 #include <cuda_fp8.h>
 #include <cuda_runtime.h>
 #include <gtest/gtest.h>
-
-#if FP4_TYPE_SUPPORTED
-#include <cuda_fp4.h>
-#endif
 
 #include <transformer_engine/cast.h>
 #include <transformer_engine/swizzle.h>
@@ -27,8 +24,6 @@
 
 using namespace transformer_engine;
 using namespace test;
-
-#if FP4_TYPE_SUPPORTED
 
 namespace {
 
@@ -439,5 +434,3 @@ INSTANTIATE_TEST_SUITE_P(
         return name;
     }
 );
-
-#endif  // FP4_TYPE_SUPPORTED

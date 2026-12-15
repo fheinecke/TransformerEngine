@@ -19,7 +19,6 @@
 namespace transformer_engine {
 namespace nvfp4_recipe {
 
-#if FP4_TYPE_SUPPORTED
 /*
  * ---------------------------------------------------------------------------
  * NVFP4 2D PARTIAL-SHARD KERNEL DESIGN
@@ -838,99 +837,68 @@ void nvfp4_fused_scale(const Tensor block_amax, const Tensor global_amax, Tensor
   NVTE_CHECK_CUDA(cudaGetLastError());
 }
 
-#else
-void partial_cast(const Tensor &inp, const Tensor &out, const Tensor &full, size_t h, size_t w,
-                  size_t start_offset, cudaStream_t stream) {
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-}
-#endif  // FP4_TYPE_SUPPORTED
 }  // namespace nvfp4_recipe
 }  // namespace transformer_engine
 
 void nvte_nvfp4_expand_scale_to_fp8(const NVTETensor input, NVTETensor output, size_t tile_rows,
                                     size_t tile_cols, size_t rows_padded, size_t block_len,
                                     NVTEDType scale_dtype, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_expand_scale_to_fp8);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_expand_scale_to_fp8(
       *convertNVTETensorCheck(input), *convertNVTETensorCheck(output), tile_rows, tile_cols,
       rows_padded, block_len, static_cast<DType>(scale_dtype), stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_compute_per_block_scale(const NVTETensor block_amax, NVTETensor scale,
                                         const NVTETensor global_amax, NVTEDType scale_dtype,
                                         cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_compute_per_block_scale);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_compute_per_block_scale(
       *convertNVTETensorCheck(block_amax), *convertNVTETensorCheck(scale),
       *convertNVTETensorCheck(global_amax), static_cast<DType>(scale_dtype), stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_compute_global_scale(const NVTETensor global_amax, NVTETensor global_scale,
                                      NVTEDType scale_dtype, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_compute_global_scale);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_compute_global_scale(*convertNVTETensorCheck(global_amax),
                                            *convertNVTETensorCheck(global_scale),
                                            static_cast<DType>(scale_dtype), stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_scale_transpose(const NVTETensor input, NVTETensor output, size_t M_tiles,
                                 size_t K_tiles, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_scale_transpose);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_scale_transpose(*convertNVTETensorCheck(input),
                                       *convertNVTETensorCheck(output), M_tiles, K_tiles, stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_data_transpose(const NVTETensor input, NVTETensor output, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_data_transpose);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_transpose(*convertNVTETensorCheck(input), *convertNVTETensorCheck(output),
                                 stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_2d_compute_partial_amax(const NVTETensor inp, NVTETensor amax, size_t h, size_t w,
                                         size_t amax_stride_h, size_t amax_stride_w,
                                         size_t start_offset, size_t block_len,
                                         cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_2d_compute_partial_amax);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_2d_compute_partial_amax(*convertNVTETensorCheck(inp),
                                               *convertNVTETensorCheck(amax), h, w, amax_stride_h,
                                               amax_stride_w, start_offset, block_len, stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_compute_per_tensor_scale(const NVTETensor inpA, const bool use_rowwise_amax_A,
                                          const NVTETensor inpB, const bool use_rowwise_amax_B,
                                          float alpha_in, NVTETensor alpha_out,
                                          cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_compute_per_tensor_scale);
   using namespace transformer_engine;
 
@@ -951,23 +919,16 @@ void nvte_nvfp4_compute_per_tensor_scale(const NVTETensor inpA, const bool use_r
       reinterpret_cast<const float *>(amax_B_ptr), scale_max_A, scale_max_B,
       reinterpret_cast<float *>(alpha_ptr));
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_fused_scale(const NVTETensor block_amax, const NVTETensor global_amax,
                             NVTETensor target_scale, NVTETensor target_amax, size_t tile_rows,
                             size_t tile_cols, size_t rows_padded, size_t block_len,
                             NVTEDType scale_dtype, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_fused_scale);
   using namespace transformer_engine;
   nvfp4_recipe::nvfp4_fused_scale(
       *convertNVTETensorCheck(block_amax), *convertNVTETensorCheck(global_amax),
       *convertNVTETensorCheck(target_scale), *convertNVTETensorCheck(target_amax), tile_rows,
       tile_cols, rows_padded, block_len, static_cast<DType>(scale_dtype), stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }

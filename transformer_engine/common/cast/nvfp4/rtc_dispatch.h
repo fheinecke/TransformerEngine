@@ -24,8 +24,6 @@ namespace dispatch {
 namespace nvfp4 {
 namespace rtc_nvfp4 {
 
-#if FP4_TYPE_SUPPORTED
-
 using nvfp4_scale_t = fp8e4m3;
 
 void compile_quantize_4over6_rtc(const std::string &kernel_label, const std::string &itype_name,
@@ -98,8 +96,6 @@ inline void launch_quantize_4over6_rtc(const IType *input, fp4e2m1x2 *output, fp
              output_t, scales, scales_t, amax_rowwise, amax_colwise, rows, cols, scale_stride,
              scale_stride_t, noop);
 }
-
-#endif  // FP4_TYPE_SUPPORTED
 
 }  // namespace rtc_nvfp4
 }  // namespace nvfp4

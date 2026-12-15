@@ -142,12 +142,10 @@ void check_partial_cast(NVTEScalingMode mode, DType dtype, size_t h, size_t w, s
       scaled /= static_cast<float>(1u << ((r + c / 32) % 3));
     }
     if (fp4) {
-#if FP4_TYPE_SUPPORTED
       const test::fp4e2m1x2 expected(float2{scaled, 0.f});
       const uint8_t nibble = *reinterpret_cast<const uint8_t *>(&expected) & 0xf;
       const size_t shift = 4 * (i % 2);
       row_reference[i / 2] = (row_reference[i / 2] & ~(0xf << shift)) | (nibble << shift);
-#endif
     } else if (dtype == DType::kFloat8E5M2) {
       const __nv_fp8_e5m2 expected(scaled);
       row_reference[i] = *reinterpret_cast<const uint8_t *>(&expected);
@@ -202,7 +200,6 @@ TEST(PartialCast, Mxfp8) {
 }
 
 TEST(PartialCast, Nvfp4) {
-#if CUDA_VERSION >= 12080
   for (bool batched : {false, true}) {
     for (auto input_dtype : {DType::kFloat32, DType::kBFloat16, DType::kFloat16}) {
       check_partial_cast(NVTE_NVFP4_1D_SCALING, DType::kFloat4E2M1, 32, 64, 30, 1043, input_dtype,
@@ -217,13 +214,9 @@ TEST(PartialCast, Nvfp4) {
     check_partial_cast(NVTE_NVFP4_1D_SCALING, DType::kFloat4E2M1, 32, 64, 30, 1043, DType::kFloat32,
                        DType::kFloat8E4M3, true, cast_dtype);
   }
-#else
-  GTEST_SKIP() << "NVFP4 conversion requires CUDA 12.8 or newer";
-#endif
 }
 
 TEST(PartialCast, Nvfp4FusedScalePaddedWidth) {
-#if FP4_TYPE_SUPPORTED
   if (test::getDeviceComputeCapability() < 100) {
     GTEST_SKIP() << "NVFP4 conversion requires compute capability 10.0 or newer";
   }
@@ -315,9 +308,6 @@ TEST(PartialCast, Nvfp4FusedScalePaddedWidth) {
                          scale_reference.size());
     test::compareResults("amax", output_amax.rowwise_cpu_dptr<float>()[0], 1344.f, 0, 0);
   }
-#else
-  GTEST_SKIP() << "NVFP4 conversion requires CUDA 12.8 or newer";
-#endif
 }
 
 }  // namespace

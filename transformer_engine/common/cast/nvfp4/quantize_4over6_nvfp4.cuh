@@ -27,8 +27,6 @@ namespace transformer_engine {
 namespace dispatch {
 namespace nvfp4 {
 
-#if FP4_TYPE_SUPPORTED
-
 #define TRANSFORMER_ENGINE_NVFP4_4OVER6_MODE_SWITCH(MODE, MODE_CONST, ...) \
   switch (MODE) {                                                          \
     case kNVTENVFP44Over6MinMAE: {                                         \
@@ -116,12 +114,9 @@ void launch_quantize_4over6(const Tensor &input, const Tensor *noop, Tensor *out
 
 }  // namespace quantize_4over6_kernel
 
-#endif  // FP4_TYPE_SUPPORTED
-
 template <bool use_2d_quantization>
 void quantize_4over6(const Tensor &input, const Tensor *noop, Tensor *output,
                      const QuantizationConfig *quant_config, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace quantize_4over6_kernel;
 
   checkCuDriverContext(stream);
@@ -181,9 +176,6 @@ void quantize_4over6(const Tensor &input, const Tensor *noop, Tensor *output,
               });););
 
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 }  // namespace nvfp4

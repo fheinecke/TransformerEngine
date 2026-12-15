@@ -39,10 +39,8 @@ cudaDataType_t get_cuda_dtype(const transformer_engine::DType t) {
       return CUDA_R_8F_E4M3;
     case DType::kFloat8E5M2:
       return CUDA_R_8F_E5M2;
-#if CUDA_VERSION >= 12080
     case DType::kFloat4E2M1:
       return CUDA_R_4F_E2M1;
-#endif
     default:
       NVTE_ERROR("Invalid type");
   }
@@ -152,11 +150,8 @@ CUtensorMapDataType get_CUtensorMapDataType(DType dtype) {
         {DType::kFloat16, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_FLOAT16},
         {DType::kBFloat16, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_BFLOAT16},
         {DType::kFloat8E4M3, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_UINT8},
-        {DType::kFloat8E5M2, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_UINT8}};
-#if FP4_TYPE_SUPPORTED
-    typeMapping.insert(
-        {DType::kFloat4E2M1, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN8B});
-#endif
+        {DType::kFloat8E5M2, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_UINT8},
+        {DType::kFloat4E2M1, CUtensorMapDataType::CU_TENSOR_MAP_DATA_TYPE_16U4_ALIGN8B}};
     return typeMapping;
   }();
   return dtypeMapping.at(dtype);

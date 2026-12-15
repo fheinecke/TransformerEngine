@@ -400,7 +400,6 @@ void group_hadamard_transform_amax_graph_safe(const GroupedTensor* input, Groupe
                                               uint16_t random_sign_mask_t,
                                               bool broadcast_pre_rht_amax, cudaStream_t stream) {
   NVTE_API_CALL(group_hadamard_transform_amax_graph_safe);
-#if CUDA_VERSION >= 12080
 
   NVTE_CHECK(input->num_tensors == output->num_tensors,
              "Number of input and output tensors must be same.");
@@ -537,10 +536,6 @@ void group_hadamard_transform_amax_graph_safe(const GroupedTensor* input, Groupe
               })));
 
   NVTE_CHECK_CUDA(cudaGetLastError());
-#else
-  NVTE_ERROR("Hadamard transform requires CUDA 12.8+, but compile-time CUDA version is ",
-             CUDA_VERSION);
-#endif  // CUDA_VERSION >= 12080
 }
 
 void group_row_scaled_hadamard_transform_cast_graph_safe(const GroupedTensor* input,

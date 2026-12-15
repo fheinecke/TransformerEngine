@@ -43,8 +43,6 @@ namespace transformer_engine {
 namespace nvfp4_recipe {
 namespace multi_tensor {
 
-#if FP4_TYPE_SUPPORTED
-
 constexpr int kTileDim = 16;
 constexpr int kThreadsPerBlock = 256;
 // Kernel parameters stay below 4 KB.
@@ -555,13 +553,6 @@ void partial_cast(const Tensor *const *inp, const Tensor *const *out, const Tens
   }
 }
 
-#else
-void partial_cast(const Tensor *const *, const Tensor *const *, const Tensor *const *,
-                  const size_t *, size_t, DType, cudaStream_t) {
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-}
-#endif  // FP4_TYPE_SUPPORTED
-
 }  // namespace multi_tensor
 }  // namespace nvfp4_recipe
 }  // namespace transformer_engine
@@ -581,7 +572,6 @@ void nvte_nvfp4_2d_multi_tensor_partial_amax(const NVTETensor *inp, NVTETensor *
                                              const size_t *start_offset, size_t num_tensors,
                                              size_t block_len, NVTEDType cast_dtype,
                                              cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_2d_multi_tensor_partial_amax);
   using namespace transformer_engine;
   const auto inp_t = convert_list(inp, num_tensors);
@@ -589,23 +579,16 @@ void nvte_nvfp4_2d_multi_tensor_partial_amax(const NVTETensor *inp, NVTETensor *
   nvfp4_recipe::multi_tensor::partial_amax(inp_t.data(), amax_t.data(), h, w, start_offset,
                                            num_tensors, block_len, static_cast<DType>(cast_dtype),
                                            stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_2d_multi_tensor_global_amax(const NVTETensor *block_amax, NVTETensor *global_amax,
                                             size_t num_tensors, cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_2d_multi_tensor_global_amax);
   using namespace transformer_engine;
   const auto block_amax_t = convert_list(block_amax, num_tensors);
   const auto global_amax_t = convert_list(global_amax, num_tensors);
   nvfp4_recipe::multi_tensor::global_amax_from_block_amax(block_amax_t.data(), global_amax_t.data(),
                                                           num_tensors, stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 void nvte_nvfp4_2d_multi_tensor_fused_scale(const NVTETensor *block_amax,
@@ -613,7 +596,6 @@ void nvte_nvfp4_2d_multi_tensor_fused_scale(const NVTETensor *block_amax,
                                             NVTETensor *target_amax, size_t num_tensors,
                                             size_t block_len, NVTEDType scale_dtype,
                                             cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_API_CALL(nvte_nvfp4_2d_multi_tensor_fused_scale);
   using namespace transformer_engine;
   const auto block_amax_t = convert_list(block_amax, num_tensors);
@@ -623,7 +605,4 @@ void nvte_nvfp4_2d_multi_tensor_fused_scale(const NVTETensor *block_amax,
   nvfp4_recipe::multi_tensor::fused_scale(block_amax_t.data(), global_amax_t.data(),
                                           target_scale_t.data(), target_amax_t.data(), num_tensors,
                                           block_len, static_cast<DType>(scale_dtype), stream);
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }

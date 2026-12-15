@@ -11,18 +11,15 @@
  *  bf16 / fp16 aliases are available. The NVRTC path only uses the explicit
  *  device-safe specializations below.
  *
- *  Requires FP4_TYPE_SUPPORTED to be defined (as in common.h / ptx.cuh) and,
- *  when it is true, <cuda_fp4.h> to be visible.
+ *  Requires <cuda_fp4.h> to be visible.
  */
 
 #ifndef TRANSFORMER_ENGINE_COMMON_UTIL_TYPE_EXTREMA_H_
 #define TRANSFORMER_ENGINE_COMMON_UTIL_TYPE_EXTREMA_H_
 
-#if FP4_TYPE_SUPPORTED
 using fp4e2m1 = __nv_fp4_e2m1;
 using fp4e2m1x2 = __nv_fp4x2_e2m1;
 using fp4e2m1x4 = __nv_fp4x4_e2m1;
-#endif  // FP4_TYPE_SUPPORTED
 
 namespace detail {
 
@@ -36,13 +33,11 @@ template <typename T>
 struct TypeExtrema;
 #endif
 
-#if FP4_TYPE_SUPPORTED
 template <>
 struct TypeExtrema<fp4e2m1> {
   static constexpr float max = 6.0f;
   static constexpr float max_inverse = 1.0 / max;
 };
-#endif  // FP4_TYPE_SUPPORTED
 
 template <>
 struct TypeExtrema<fp8e4m3> {

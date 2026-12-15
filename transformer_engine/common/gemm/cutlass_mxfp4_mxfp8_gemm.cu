@@ -6,7 +6,6 @@
 
 #include "cutlass_mxfp4_mxfp8_gemm.h"
 
-#if FP4_TYPE_SUPPORTED
 #include "../util/cuda_runtime.h"
 #include "../util/logging.h"
 #include "cute/tensor.hpp"
@@ -19,10 +18,8 @@
 #include "cutlass/gemm/dispatch_policy.hpp"
 #include "cutlass/gemm/kernel/gemm_universal.hpp"
 #include "cutlass/util/packed_stride.hpp"
-#endif
 
 namespace transformer_engine {
-#if FP4_TYPE_SUPPORTED
 namespace {
 
 using namespace cute;
@@ -109,7 +106,6 @@ void run_gemm(const void *a_fp8, const void *a_scale, const void *b_fp4, const v
 }
 
 }  // namespace
-#endif
 
 bool is_mxfp4_mxfp8_gemm(const Tensor &A, const Tensor &B) {
   return is_mxfp4_scaling(A.scaling_mode) && is_mxfp8_scaling(B.scaling_mode);
@@ -119,7 +115,6 @@ void cutlass_mxfp4_mxfp8_gemm(const Tensor *inputA, const Tensor *inputB, const 
                               Tensor *outputD, const Tensor *inputBias, bool transa, bool transb,
                               float alpha, float beta, void *workspace, size_t workspace_size,
                               cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   NVTE_CHECK(cuda::sm_arch() >= 100, "MXFP4 x MXFP8 GEMM requires Blackwell (SM 10.0+).");
   NVTE_CHECK(is_fp4_dtype(inputA->dtype()) && is_fp8_dtype(inputB->dtype()),
              "MXFP4 x MXFP8 GEMM requires A to be MXFP4 and B to be MXFP8.");
@@ -219,9 +214,6 @@ void cutlass_mxfp4_mxfp8_gemm(const Tensor *inputA, const Tensor *inputB, const 
     NVTE_ERROR("MXFP4 x MXFP8 GEMM supports BF16, FP16, and FP32 bias, got ", to_string(bias_dtype),
                ".");
   }
-#else
-  NVTE_ERROR("MXFP4 x MXFP8 GEMM requires CUDA 12.8 or newer.");
-#endif
 }
 
 }  // namespace transformer_engine

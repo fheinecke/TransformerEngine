@@ -33,8 +33,6 @@ namespace quantize_transpose_tuned_kernel {
 using namespace core;
 using namespace ptx;
 
-#if FP4_TYPE_SUPPORTED
-
 struct TunableConfig {
   static constexpr int CHUNK_DIM_Y = 128;
   static constexpr int CHUNK_DIM_X = 128;
@@ -735,14 +733,12 @@ __global__ void __launch_bounds__(THREADS_NUM) quantize_transpose_nvfp4_tuned_1D
 #endif  // (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
 }
 
-#endif  // FP4_TYPE_SUPPORTED
 }  // namespace quantize_transpose_tuned_kernel
 
 template <typename ScaleType>
 inline void quantize_transpose_tuned_1D(const Tensor &input, const Tensor *noop, Tensor *output,
                                         const QuantizationConfig *quant_config,
                                         cudaStream_t stream) {
-#if FP4_TYPE_SUPPORTED
   using namespace quantize_transpose_tuned_kernel;
   using namespace ptx;
 
@@ -879,9 +875,6 @@ inline void quantize_transpose_tuned_1D(const Tensor &input, const Tensor *noop,
                         amax_colwise_ptr, rows, cols, scale_stride, scale_stride_transpose,
                         rng_state);
                   });););););
-#else
-  NVTE_ERROR("FP4 support requires CUDA 12.8+, but compile-time CUDA version is ", CUDA_VERSION);
-#endif  // FP4_TYPE_SUPPORTED
 }
 
 }  // namespace nvfp4
