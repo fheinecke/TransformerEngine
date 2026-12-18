@@ -62,16 +62,6 @@ void ub_mpi_barrier(ExtComm comm) { UB_MPI_CHECK(MPI_Barrier(comm)); }
 
 #define MULTICAST_GB_TOTAL 512
 
-#if CUDART_VERSION < 12030
-// MNNVL: FABRIC handle support lifted from CUDA 12.3
-#define CU_MEM_HANDLE_TYPE_FABRIC ((CUmemAllocationHandleType)0x8ULL)
-#define CU_IPC_HANDLE_SIZE 64
-typedef struct CUmemFabricHandle_st {
-  unsigned char data[CU_IPC_HANDLE_SIZE];
-} CUmemFabricHandle_v1;
-typedef CUmemFabricHandle_v1 CUmemFabricHandle;
-#endif
-
 int stringCmp(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
 
 #define IPCCHECK(cmd)                                                                           \
@@ -92,24 +82,6 @@ int stringCmp(const void *a, const void *b) { return strcmp((const char *)a, (co
   } while (0);
 
 bool has_mnnvl_fabric(int device_id) {
-#if !defined(nvmlGpuFabricInfo_v2)
-  if (getenv("NVTE_UBDEBUG")) {
-    printf(
-        "TransformerEngine does not support multi-node NVLINK "
-        "since it was not built with CUDA version >= 12.4.\n");
-  }
-  return false;
-#else
-  // Check run-time CUDA version
-  if (transformer_engine::cuda::cudart_version() < 12040) {
-    if (getenv("NVTE_UBDEBUG")) {
-      printf(
-          "TransformerEngine does not support multi-node NVLINK "
-          "since it is not being run with CUDA version >= 12.4.\n");
-    }
-    return false;
-  }
-
   bool mnnvl_fabric_support = false;
   CUdevice dev;
   NVTE_CALL_CHECK_CUDA_DRIVER(cuDeviceGet, &dev, device_id);
@@ -138,7 +110,6 @@ bool has_mnnvl_fabric(int device_id) {
     }
   }
   return mnnvl_fabric_support;
-#endif
 }
 
 int create_communicator_grouped2(communicator **comm, int myrank, int numranks, int mylocal,
@@ -229,7 +200,6 @@ int create_communicator_grouped2(communicator **comm, int myrank, int numranks, 
 
 #define NBUF 2
 
-#if CUDART_VERSION >= 12010
   bool mnnvl_fabric = has_mnnvl_fabric(cur_dev);
   if (!transformer_engine::getenv<bool>("UB_SKIPMC") &&
       transformer_engine::cuda::supports_multicast() && (*comm)->ar2_nvsize > 1) {
@@ -343,14 +313,11 @@ int create_communicator_grouped2(communicator **comm, int myrank, int numranks, 
     (*comm)->_barrier((*comm)->comm_world);
     if (!(*comm)->myrank) printf("MC initialized succesfully, window size = %ld\n", mc_maxsize);
   } else {
-#endif
     if (!(*comm)->myrank) printf("MC NOT initialized and used\n");
     (*comm)->mc_maxsize = 0;
     (*comm)->mc_offset = 0;
     (*comm)->use_mc = 0;
-#if CUDART_VERSION >= 12010
   }
-#endif
 
 #define LOCALSIZE 4 * (NVTE_REG0_OFFSET(*comm) + NVTE_REG0_FLAGS + NVTE_REG0_COMMBUFFER * NBUF)
   // peer pointers + op flags + comm buffer
@@ -519,7 +486,6 @@ int register_user_buffer_collective(void **gpubuff, size_t bytes, communicator *
   comm->memflags[hndl] = 0;
   comm->mem_dealloc[hndl] = alloc;
 
-#if CUDART_VERSION >= 12010
   if (comm->use_mc && alloc) {
     bool mnnvl_fabric = has_mnnvl_fabric(comm->mydev);
     int nranks = comm->nvsize;  // total GPUs in NVLINK domain
@@ -655,7 +621,6 @@ int register_user_buffer_collective(void **gpubuff, size_t bytes, communicator *
     }
 
   } else {
-#endif
     if (alloc) {
       NVTE_CHECK_CUDA(cudaMalloc(gpubuff, bytes));
       NVTE_CHECK_CUDA(cudaMemset(*gpubuff, 0, bytes));
@@ -726,9 +691,7 @@ int register_user_buffer_collective(void **gpubuff, size_t bytes, communicator *
         comm->peer_ptr[hndl], comm->nvsize * sizeof(void *), cudaMemcpyHostToDevice));
 
     NVTE_CHECK_CUDA(cudaDeviceSynchronize());
-#if CUDART_VERSION >= 12010
   }
-#endif
   comm->mem_size[hndl] = aligned_size;
 
   comm->mem_ptr[hndl] = *gpubuff;

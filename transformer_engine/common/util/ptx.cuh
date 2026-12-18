@@ -83,25 +83,6 @@ constexpr bool is_supported_arch() {
   }
 }
 
-#if CUDA_VERSION < 12090
-#if __CUDA_ARCH_HAS_FEATURE__(SM90_ALL)
-#define __CUDA_ARCH_SPECIFIC__ 900
-#define __CUDA_ARCH_FAMILY_SPECIFIC__ 900
-#endif
-#if __CUDA_ARCH_HAS_FEATURE__(SM100_ALL)
-#define __CUDA_ARCH_SPECIFIC__ 1000
-#define __CUDA_ARCH_FAMILY_SPECIFIC__ 1000
-#endif
-#if __CUDA_ARCH_HAS_FEATURE__(SM101_ALL)
-#define __CUDA_ARCH_SPECIFIC__ 1010
-#define __CUDA_ARCH_FAMILY_SPECIFIC__ 1010
-#endif
-#if __CUDA_ARCH_HAS_FEATURE__(SM120_ALL)
-#define __CUDA_ARCH_SPECIFIC__ 1200
-#define __CUDA_ARCH_FAMILY_SPECIFIC__ 1200
-#endif
-#endif
-
 #ifdef __CUDA_ARCH__
 #define __NVTE_CURRENT_ARCH__ constexpr int current_arch = __CUDA_ARCH__;
 #else
@@ -1620,15 +1601,7 @@ __device__ __forceinline__ void mul_cvt_4x(fp8e4m3x4 &out, floatx4 const &in,
 
 __device__ __forceinline__ void abs_max_2x(float &dst, const float &p1, const float &p2,
                                            const float &p3) {
-#if (defined CUDA_VERSION) && (CUDA_VERSION >= 12090)
   asm volatile("max.abs.f32 %0, %1, %2, %3;" : "=f"(dst) : "f"(p1), "f"(p2), "f"(p3));
-#else
-  asm volatile(
-      "max.xorsign.abs.f32 %0, %2, %3;"
-      "max.xorsign.abs.f32 %0, %0, %1;"
-      : "+f"(dst)
-      : "f"(p1), "f"(p2), "f"(p3));
-#endif
 }
 
 __device__ __forceinline__ ptx::floatx2 up_cast(const ptx::fp16x2 &in) {
@@ -1786,14 +1759,13 @@ __device__ __forceinline__ uint64_t create_l2_policy_evict_first(float fraction)
 // widest load the ISA offers and keeps the number of in-flight requests, and
 // hence the latency that must be hidden, as low as possible.
 //
-// `ld.global.nc.v8.b32` needs sm_100 or later and PTX ISA 8.8 (CUDA 12.9).
+// `ld.global.nc.v8.b32` needs sm_100 or later.
 // Everywhere else these fall back to a pair of 128-bit loads, which is
 // semantically identical and costs only the extra request.  The 256-bit form
 // additionally requires the address to be 32-byte aligned; the fallback needs
 // only 16.
 __device__ __forceinline__ void ld_global_nc_b32x8(uint32_t (&dst)[8], const void *src) {
-#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000) && (defined CUDA_VERSION) && \
-    (CUDA_VERSION >= 12090)
+#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
   asm volatile("ld.global.nc.v8.b32 {%0,%1,%2,%3,%4,%5,%6,%7}, [%8];"
                : "=r"(dst[0]), "=r"(dst[1]), "=r"(dst[2]), "=r"(dst[3]), "=r"(dst[4]), "=r"(dst[5]),
                  "=r"(dst[6]), "=r"(dst[7])
@@ -1817,8 +1789,7 @@ __device__ __forceinline__ void ld_global_nc_b32x8(uint32_t (&dst)[8], const voi
 // materialise the policy token.
 __device__ __forceinline__ void ld_global_nc_evict_first_b32x8(uint32_t (&dst)[8],
                                                                const void *src) {
-#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000) && (defined CUDA_VERSION) && \
-    (CUDA_VERSION >= 12090)
+#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
   asm volatile("ld.global.nc.L2::evict_first.v8.b32 {%0,%1,%2,%3,%4,%5,%6,%7}, [%8];"
                : "=r"(dst[0]), "=r"(dst[1]), "=r"(dst[2]), "=r"(dst[3]), "=r"(dst[4]), "=r"(dst[5]),
                  "=r"(dst[6]), "=r"(dst[7])
@@ -1842,8 +1813,7 @@ __device__ __forceinline__ void ld_global_nc_evict_first_b32x8(uint32_t (&dst)[8
 // As above, tagged with an L2 cache policy from `create_l2_policy_*`.
 __device__ __forceinline__ void ld_global_nc_b32x8(uint32_t (&dst)[8], const void *src,
                                                    uint64_t l2_policy) {
-#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000) && (defined CUDA_VERSION) && \
-    (CUDA_VERSION >= 12090)
+#if (defined __CUDA_ARCH__) && (__CUDA_ARCH__ >= 1000)
   asm volatile("ld.global.nc.L2::cache_hint.v8.b32 {%0,%1,%2,%3,%4,%5,%6,%7}, [%8], %9;"
                : "=r"(dst[0]), "=r"(dst[1]), "=r"(dst[2]), "=r"(dst[3]), "=r"(dst[4]), "=r"(dst[5]),
                  "=r"(dst[6]), "=r"(dst[7])

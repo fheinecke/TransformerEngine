@@ -973,11 +973,7 @@ __device__ void filter_and_histogram_for_one_block(const T *in_buf, const IdxT *
       const auto previous_bits = (twiddle_in(value, select_min) >> previous_start_bit)
                                  << previous_start_bit;
       if (previous_bits == kth_value_bits) {
-#if CUDART_VERSION < 12000
-        // Avoiding potential compiler bug in CUDA 11
-        volatile
-#endif
-            IdxT pos = atomicAdd(p_filter_cnt, static_cast<IdxT>(1));
+        IdxT pos = atomicAdd(p_filter_cnt, static_cast<IdxT>(1));
         out_buf[pos] = value;
         out_idx_buf[pos] = in_idx_buf ? in_idx_buf[i] : i;
 

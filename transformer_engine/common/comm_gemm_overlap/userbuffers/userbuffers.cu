@@ -393,7 +393,7 @@ __global__ void __launch_bounds__(MAX_THREADS) userbuffers_fp16_sum_inplace_gpu_
   if (threadIdx.x == 0 && lastSM) *reduceidptr = reduce_id;
 }  // fp16 reduce-scatter kernel (out of place)
 
-#if __CUDA_ARCH__ >= 900 && CUDART_VERSION >= 12010
+#if __CUDA_ARCH__ >= 900
 // All MC kernels here
 template <int RANKS>
 __global__ void __launch_bounds__(MAX_THREADS)
@@ -1368,15 +1368,10 @@ __global__ void __launch_bounds__(MAX_THREADS)
   cfg.attrs = attribute_ub;                                                          \
   cfg.numAttrs = comm->sm_arch >= 9 ? 2 : 1;
 
-#if (CUDART_VERSION >= 12030)
 #define ADD_LAUNCH_COMPLETION_EVENT(attribute_ub, comm_launch_event) \
   attribute_ub[2].id = cudaLaunchAttributeLaunchCompletionEvent;     \
   attribute_ub[2].val.launchCompletionEvent.event = comm_launch_event;
 #define NUM_LAUNCH_ATTRIBUTE_FOR_FDL_LAUNCH 3
-#else
-#define ADD_LAUNCH_COMPLETION_EVENT(attribute_ub, comm_launch_event)
-#define NUM_LAUNCH_ATTRIBUTE_FOR_FDL_LAUNCH 2
-#endif
 
 #define SETUP_LAUNCH_CONFIG_WITH_COMPLETION_EVENT(sms, threads, stream, comm_launch_event) \
   cudaLaunchConfig_t cfg = {sms, threads, 0, stream, NULL, 0};                             \

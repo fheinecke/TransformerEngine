@@ -107,11 +107,7 @@ struct Max {
 template <typename T>
 __device__ __forceinline__ T WARP_SHFL_XOR_NATIVE(T value, int laneMask, int width = warpSize,
                                                   unsigned int mask = 0xffffffff) {
-#if defined(__CUDACC_RTC__) || CUDA_VERSION >= 9000
   return __shfl_xor_sync(mask, value, laneMask, width);
-#else
-  return __shfl_xor(value, laneMask, width);
-#endif
 }
 
 template <typename acc_t, int WARP_ROWS, int WARP_SIZE, template <typename> class ReduceOp>

@@ -56,15 +56,9 @@ struct OtherParams {
   float d;
 };
 
-#if CUDART_VERSION >= 12010
 constexpr size_t max_constant_memory_per_kernel = 32768;
 constexpr size_t AMAX_PARAMS_LIMIT =
     (max_constant_memory_per_kernel - sizeof(OtherParams)) / sizeof(AmaxParam);
-#else
-constexpr size_t max_constant_memory_per_kernel = 4096;
-constexpr size_t AMAX_PARAMS_LIMIT =
-    (max_constant_memory_per_kernel - sizeof(OtherParams)) / sizeof(AmaxParam);
-#endif
 
 struct AmaxParams {
   AmaxParam param[AMAX_PARAMS_LIMIT];

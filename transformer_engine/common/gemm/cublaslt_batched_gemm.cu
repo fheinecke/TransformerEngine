@@ -228,15 +228,6 @@ void strided_batched_gemm(const BatchedMatrix &A, cublasOperation_t transa, cons
   NVTE_CHECK(C.data->dtype == D.data->dtype,
              "Strided batched GEMM currently requires C and D to have the same dtype.");
   if (use_mxfp8) {
-#if CUBLAS_VERSION >= 120800
-    NVTE_CHECK(cuda::cublas_version() >= 120800,
-               "MXFP8 strided batched GEMM requires cuBLAS 12.8+, but run-time cuBLAS version is ",
-               cuda::cublas_version());
-#else
-    NVTE_ERROR(
-        "MXFP8 strided batched GEMM requires cuBLAS 12.8+, but compile-time cuBLAS version is ",
-        CUBLAS_VERSION);
-#endif  // CUBLAS_VERSION >= 120800
     NVTE_CHECK(is_fp8_dtype(A.data->dtype) && is_fp8_dtype(B.data->dtype),
                "MXFP8 strided batched GEMM expects FP8 A and B data (got A dtype=",
                to_string(A.data->dtype), ", B dtype=", to_string(B.data->dtype), ").");
@@ -283,7 +274,6 @@ void strided_batched_gemm(const BatchedMatrix &A, cublasOperation_t transa, cons
     set_matmul_attr(CUBLASLT_MATMUL_DESC_SM_COUNT_TARGET, config_.sm_count);
   }
   if (use_mxfp8) {
-#if CUBLAS_VERSION >= 120800
     const void *A_scale_inv = A.scale_inv->dptr;
     const void *B_scale_inv = B.scale_inv->dptr;
     set_matmul_attr(CUBLASLT_MATMUL_DESC_A_SCALE_POINTER, A_scale_inv);
@@ -291,12 +281,6 @@ void strided_batched_gemm(const BatchedMatrix &A, cublasOperation_t transa, cons
     const cublasLtMatmulMatrixScale_t scaling_mode = CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_UE8M0;
     set_matmul_attr(CUBLASLT_MATMUL_DESC_A_SCALE_MODE, scaling_mode);
     set_matmul_attr(CUBLASLT_MATMUL_DESC_B_SCALE_MODE, scaling_mode);
-    // Workaround for the same heuristic-cache issue handled in the non-batched MXFP8 GEMM.
-    if (cuda::cublas_version() <= 120803) {
-      const int64_t dummy_a_vec_stride = 1;
-      set_matmul_attr(CUBLASLT_MATMUL_DESC_ALPHA_VECTOR_BATCH_STRIDE, dummy_a_vec_stride);
-    }
-#endif  // CUBLAS_VERSION >= 120800
   }
 
   // Align workspace to 256 bytes

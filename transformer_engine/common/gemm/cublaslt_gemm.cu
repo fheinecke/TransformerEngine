@@ -631,10 +631,8 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
 
   if (use_fp8 || use_fp4) {
     // Scaling factors.
-#if CUBLAS_VERSION >= 120800
     cublasLtMatmulMatrixScale_t scaling_mode_a;
     cublasLtMatmulMatrixScale_t scaling_mode_b;
-#endif  // CUBLAS_VERSION >= 120800
     if (is_tensor_scaling(inputA->scaling_mode) && is_tensor_scaling(inputB->scaling_mode)) {
       void *A_scale_inverse = param.A_scale_inv;
       void *B_scale_inverse = param.B_scale_inv;
@@ -644,16 +642,9 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
       NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
                                                        CUBLASLT_MATMUL_DESC_B_SCALE_POINTER,
                                                        &B_scale_inverse, sizeof(B_scale_inverse)));
-#if CUBLAS_VERSION >= 120800
       scaling_mode_a = CUBLASLT_MATMUL_MATRIX_SCALE_SCALAR_32F;
       scaling_mode_b = CUBLASLT_MATMUL_MATRIX_SCALE_SCALAR_32F;
-#endif  // CUBLAS_VERSION >= 120800
     } else if (mxfp8_gemm) {
-#if CUBLAS_VERSION >= 120800
-      NVTE_CHECK(transformer_engine::cuda::cublas_version() >= 120800,
-                 "MXFP8 requires cuBLAS 12.8+, but run-time cuBLAS version is ",
-                 transformer_engine::cuda::cublas_version());
-
       // Check that scales are in expected format
       NVTE_CHECK(inputA->with_gemm_swizzled_scales,
                  "MXFP8 scales are not in format expected by GEMM");
@@ -671,25 +662,7 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
                                                        &B_scale_inverse, sizeof(B_scale_inverse)));
       scaling_mode_a = CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_UE8M0;
       scaling_mode_b = CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_UE8M0;
-
-      // Workaround for heuristic cache bug in cublasLt. This separates the MXFP8 cache key from non-block scaling.
-      // CUBLASLT_MATMUL_DESC_ALPHA_VECTOR_BATCH_STRIDE is unused for block scaling so it's safe to set.
-      if (transformer_engine::cuda::cublas_version() <= 120803) {
-        const int64_t dummy_a_vec_stride = 1;
-        NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
-            operationDesc, CUBLASLT_MATMUL_DESC_ALPHA_VECTOR_BATCH_STRIDE, &dummy_a_vec_stride,
-            sizeof(dummy_a_vec_stride)));
-      }
-#else
-      NVTE_ERROR("MXFP8 requires cuBLAS 12.8+, but compile-time cuBLAS version is ",
-                 CUBLAS_VERSION);
-#endif                     // CUBLAS_VERSION >= 120800
     } else if (use_fp4) {  // NVFP4 GEMM
-#if CUBLAS_VERSION >= 120800
-      NVTE_CHECK(transformer_engine::cuda::cublas_version() >= 120800,
-                 "FP4 requires cuBLAS 12.8+, but run-time cuBLAS version is ",
-                 transformer_engine::cuda::cublas_version());
-
       // Check that scales are in expected format
       NVTE_CHECK(inputA->with_gemm_swizzled_scales,
                  "NVFP4 block scales are not in format expected by GEMM");
@@ -737,18 +710,10 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
       };
       scaling_mode_a = get_scale_mode(param.A_scale_inv_type);
       scaling_mode_b = get_scale_mode(param.B_scale_inv_type);
-#else
-      NVTE_ERROR("FP4 requires cuBLAS 12.8+, but compile-time cuBLAS version is ", CUBLAS_VERSION);
-#endif  // CUBLAS_VERSION >= 120800
     } else if ((inputA->scaling_mode == NVTE_BLOCK_SCALING_1D ||
                 inputA->scaling_mode == NVTE_BLOCK_SCALING_2D) &&
                (inputB->scaling_mode == NVTE_BLOCK_SCALING_1D ||
                 inputB->scaling_mode == NVTE_BLOCK_SCALING_2D)) {
-#if CUBLAS_VERSION >= 120900
-      NVTE_CHECK(transformer_engine::cuda::cublas_version() >= 120900,
-                 "FP8 block scaling requires cuBLAS 12.9+, but run-time cuBLAS version is ",
-                 transformer_engine::cuda::cublas_version());
-
       // Check that matrix formats are valid
       NVTE_CHECK((!(inputA->scaling_mode == NVTE_BLOCK_SCALING_2D &&
                     inputB->scaling_mode == NVTE_BLOCK_SCALING_2D)),
@@ -770,39 +735,27 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
       scaling_mode_b = inputB->scaling_mode == NVTE_BLOCK_SCALING_1D
                            ? CUBLASLT_MATMUL_MATRIX_SCALE_VEC128_32F
                            : CUBLASLT_MATMUL_MATRIX_SCALE_BLK128x128_32F;
-#else
-      NVTE_ERROR("FP8 block scaling requires cuBLAS 12.9+, but compile-time cuBLAS version is ",
-                 CUBLAS_VERSION);
-#endif  // CUBLAS_VERSION >= 120900
     } else {
       NVTE_ERROR("Not implemented scaling modes: " + to_string(inputA->scaling_mode) + " and  " +
                  to_string(inputB->scaling_mode) + ".");
     }
 
-#if CUBLAS_VERSION >= 120800
-    if (transformer_engine::cuda::cublas_version() >= 120800) {
-      NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
-                                                       CUBLASLT_MATMUL_DESC_A_SCALE_MODE,
-                                                       &scaling_mode_a, sizeof(scaling_mode_a)));
-      NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
-                                                       CUBLASLT_MATMUL_DESC_B_SCALE_MODE,
-                                                       &scaling_mode_b, sizeof(scaling_mode_b)));
-    }
-#endif  // CUBLAS_VERSION >= 120800
+    NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
+                                                     CUBLASLT_MATMUL_DESC_A_SCALE_MODE,
+                                                     &scaling_mode_a, sizeof(scaling_mode_a)));
+    NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
+                                                     CUBLASLT_MATMUL_DESC_B_SCALE_MODE,
+                                                     &scaling_mode_b, sizeof(scaling_mode_b)));
     if (is_fp8_dtype(outputD->data.dtype)) {
       NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
           operationDesc, CUBLASLT_MATMUL_DESC_D_SCALE_POINTER, &D_scale, sizeof(D_scale)));
       NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
           operationDesc, CUBLASLT_MATMUL_DESC_AMAX_D_POINTER, &D_amax, sizeof(D_amax)));
-#if CUBLAS_VERSION >= 120800
-      if (transformer_engine::cuda::cublas_version() >= 120800) {
-        // NOTE: In all current cases where FP8 output is supported, the input is
-        // scaled identically to the output.
-        NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
-                                                         CUBLASLT_MATMUL_DESC_D_SCALE_MODE,
-                                                         &scaling_mode_a, sizeof(scaling_mode_a)));
-      }
-#endif  // CUBLAS_VERSION >= 120800
+      // NOTE: In all current cases where FP8 output is supported, the input is
+      // scaled identically to the output.
+      NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(operationDesc,
+                                                       CUBLASLT_MATMUL_DESC_D_SCALE_MODE,
+                                                       &scaling_mode_a, sizeof(scaling_mode_a)));
     }
     if (bias) {
       NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
@@ -863,40 +816,7 @@ void cublas_gemm(const Tensor *inputA, const Tensor *inputB, const Tensor *input
                                                    &epilogue, sizeof(epilogue)));
 
   if (counter != nullptr) {
-#if !(CUDA_VERSION >= 12020 && CUDA_VERSION < 13000)
-    NVTE_ERROR("Atomic GEMM requires CUDA >=12.2.0 and <13.0.0, but compile-time CUDA version is ",
-               CUDA_VERSION);
-#elif !(CUBLAS_VERSION >= 120205 && CUBLAS_VERSION < 130000)
-    NVTE_ERROR(
-        "Atomic GEMM requires cuBLAS >=12.2.5 and <13.0.0, but compile-time cuBLAS version is ",
-        CUBLAS_VERSION);
-#else
-    NVTE_CHECK(transformer_engine::cuda::cudart_version() >= 12020 &&
-                   transformer_engine::cuda::cudart_version() < 13000,
-               "Atomic GEMM requires CUDA >=12.2.0 and <13.0.0, but run-time CUDA version is ",
-               transformer_engine::cuda::cudart_version());
-    NVTE_CHECK(transformer_engine::cuda::cublas_version() >= 120205 &&
-                   transformer_engine::cuda::cublas_version() < 130000,
-               "Atomic GEMM requires cuBLAS >=12.2.5 and <13.0.0, but run-time cuBLAS version is ",
-               transformer_engine::cuda::cublas_version());
-    if (m_split == 0) m_split = 1;
-    if (n_split == 0) n_split = 1;
-    NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
-        operationDesc, CUBLASLT_MATMUL_DESC_ATOMIC_SYNC_NUM_CHUNKS_D_ROWS, &m_split,
-        sizeof(m_split)));
-    NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
-        operationDesc, CUBLASLT_MATMUL_DESC_ATOMIC_SYNC_NUM_CHUNKS_D_COLS, &n_split,
-        sizeof(n_split)));
-    if (gemm_producer) {
-      NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
-          operationDesc, CUBLASLT_MATMUL_DESC_ATOMIC_SYNC_OUT_COUNTERS_POINTER, &counter,
-          sizeof(counter)));
-    } else {
-      NVTE_CHECK_CUBLAS(cublasLtMatmulDescSetAttribute(
-          operationDesc, CUBLASLT_MATMUL_DESC_ATOMIC_SYNC_IN_COUNTERS_POINTER, &counter,
-          sizeof(counter)));
-    }
-#endif
+    NVTE_ERROR("Atomic GEMM is not supported in CUDA 13 or newer.");
   }
 
   // align the workspace to 256 B
@@ -1049,44 +969,7 @@ void nvte_cublas_atomic_gemm(const NVTETensor A, const NVTETensor B, NVTETensor 
                              const NVTETensor counter, cudaStream_t stream) {
   NVTE_API_CALL(nvte_cublas_atomic_gemm);
   using namespace transformer_engine;
-#if !(CUDA_VERSION >= 12020 && CUDA_VERSION < 13000)
-  NVTE_ERROR("Atomic GEMM requires CUDA >=12.2.0 and <13.0.0, but compile-time CUDA version is ",
-             CUDA_VERSION);
-#elif !(CUBLAS_VERSION >= 120205 && CUBLAS_VERSION < 130000)
-  NVTE_ERROR(
-      "Atomic GEMM requires cuBLAS >=12.2.5 and <13.0.0, but compile-time cuBLAS version is ",
-      CUBLAS_VERSION);
-#else
-  NVTE_CHECK(
-      transformer_engine::cuda::cudart_version() >= 12020 &&
-          transformer_engine::cuda::cudart_version() < 13000,
-      "Atomic GEMM requires CUDA version >=12.2.0 and <13.0.0, but run-time CUDA version is ",
-      transformer_engine::cuda::cudart_version());
-  NVTE_CHECK(
-      transformer_engine::cuda::cublas_version() >= 120205 &&
-          transformer_engine::cuda::cublas_version() < 130000,
-      "Atomic GEMM requires cuBLAS version >=12.2.5 and <13.0.0, but run-time cuBLAS version is ",
-      transformer_engine::cuda::cublas_version());
-
-  const Tensor *inputA = convertNVTETensorCheck(A);
-  const Tensor *inputB = convertNVTETensorCheck(B);
-  Tensor *outputD = convertNVTETensor(D);
-  const Tensor *biasTensor = convertNVTETensor(bias);
-  Tensor *outputGelu = convertNVTETensor(pre_gelu_out);
-  const Tensor *inputCounter = convertNVTETensor(counter);
-  Tensor *wspace = convertNVTETensor(workspace);
-
-  const void *alpha_ptr = GetScalarOne();
-  const void *beta_ptr = accumulate ? GetScalarOne() : GetScalarZero();
-
-  NVTE_CHECK(is_delayed_tensor_scaling(inputA->scaling_mode) &&
-                 is_delayed_tensor_scaling(inputB->scaling_mode),
-             "Atomic GEMM only supports delayed scaling.");
-  cublas_gemm(inputA, inputB, accumulate ? outputD : nullptr, outputD, biasTensor, outputGelu,
-              (transa) ? CUBLAS_OP_T : CUBLAS_OP_N, (transb) ? CUBLAS_OP_T : CUBLAS_OP_N, grad,
-              wspace->data.dptr, wspace->data.shape[0], alpha_ptr, beta_ptr, true, math_sm_count,
-              m_split, n_split, gemm_producer, inputCounter, stream);
-#endif
+  NVTE_ERROR("Atomic GEMM is not supported in CUDA 13 or newer.");
 }
 
 void multi_stream_cublas_gemm(const NVTETensor *A, const NVTETensor *B, NVTETensor *D,

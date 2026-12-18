@@ -192,11 +192,9 @@ void CommOverlapCore::initialize(int tp_size, int num_splits, int num_max_stream
     This is needed only for Hopper, which uses persistent CTA execution.
   */
   int max_connection = transformer_engine::getenv<int>("CUDA_DEVICE_MAX_CONNECTIONS", 8);
-  int runtime_version = 0;
-  NVTE_CHECK_CUDA(cudaRuntimeGetVersion(&runtime_version));
   cudaDeviceProp deviceProp;
   NVTE_CHECK_CUDA(cudaGetDeviceProperties(&deviceProp, 0));
-  if (runtime_version >= 12030 && deviceProp.major == 9 && max_connection > 1) {
+  if (deviceProp.major == 9 && max_connection > 1) {
     NVTE_CHECK_CUDA(cudaEventCreateWithFlags(&_comm_launch_event, cudaEventDisableTiming));
   } else {
     _comm_launch_event = 0;
